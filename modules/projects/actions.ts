@@ -119,3 +119,41 @@ export async function unmapAdAccount(mappingId: string, projectId: string) {
   if (error) throw new Error(dbErrorToState(error).message);
   revalidatePath(`/projects/${projectId}/ads`);
 }
+
+export async function updateProject(projectId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  await getSession();
+  const parsed = parseForm(projectSchema, formData);
+  if (!parsed.success) return parsed.state;
+  const d = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("projects")
+    .update({
+      ...d,
+      project_code: d.project_code ?? null,
+      description: d.description ?? null,
+      start_date: d.start_date ?? null,
+      deadline: d.deadline ?? null,
+      project_manager_id: d.project_manager_id ?? null,
+    })
+    .eq("id", projectId);
+  if (error) return dbErrorToState(error);
+
+  revalidatePath(`/projects/${projectId}`, "layout");
+  revalidatePath("/projects");
+  return { ok: true, message: "Project updated." };
+}
+
+/** Archiving hides a project from lists and reports; it keeps all history. */
+export async function setProjectArchived(projectId: string, archived: boolean) {
+  await getSession();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("projects")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("id", projectId);
+  if (error) throw new Error(dbErrorToState(error).message);
+  revalidatePath(`/projects/${projectId}`, "layout");
+  revalidatePath("/projects");
+}

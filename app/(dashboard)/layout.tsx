@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth/session";
 import { signOut } from "@/modules/auth/actions";
 import { NavLinks, SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { ORG_ROLE_LABELS } from "@/lib/permissions";
+import { createClient } from "@/lib/supabase/server";
+import { UnreadBadge } from "@/components/notifications/unread-badge";
 
 /**
  * The navigation is a static shell; anything that depends on the signed-in
@@ -11,6 +13,14 @@ import { ORG_ROLE_LABELS } from "@/lib/permissions";
  * ./loading.tsx, which is their Suspense boundary.
  */
 const MOBILE_NAV = "flex gap-1 overflow-x-auto [&_a]:shrink-0";
+
+const badges = {
+  "/notifications": (
+    <Suspense fallback={null}>
+      <UnreadCount />
+    </Suspense>
+  ),
+};
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
@@ -23,7 +33,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
           <p className="text-xs text-muted-foreground">Agency CRM</p>
         </div>
         <Suspense fallback={<NavLinks />}>
-          <SidebarNav />
+          <SidebarNav badges={badges} />
         </Suspense>
         <div className="mt-auto border-t pt-3">
           <Suspense fallback={<div className="mx-2.5 h-9 animate-pulse rounded bg-muted" />}>
@@ -44,7 +54,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
           <Suspense fallback={<NavLinks className={MOBILE_NAV} />}>
-            <SidebarNav className={MOBILE_NAV} />
+            <SidebarNav className={MOBILE_NAV} badges={badges} />
           </Suspense>
         </header>
         <main className="px-4 py-6 md:px-8">{children}</main>
@@ -66,4 +76,15 @@ async function CurrentUser() {
       <p className="truncate text-xs text-muted-foreground">{ORG_ROLE_LABELS[session.role]}</p>
     </div>
   );
+}
+
+async function UnreadCount() {
+  const session = await getSession();
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", session.userId)
+    .is("read_at", null);
+  return <UnreadBadge userId={session.userId} initial={count ?? 0} />;
 }

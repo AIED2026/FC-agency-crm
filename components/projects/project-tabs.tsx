@@ -3,16 +3,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export function ProjectTabs({ projectId, showAds }: { projectId: string; showAds: boolean }) {
+export function ProjectTabs({ projectId, showAds, showSettings }: { projectId: string; showAds: boolean; showSettings: boolean }) {
   const pathname = usePathname();
   const base = `/projects/${projectId}`;
   const tabs = [
     { href: base, label: "Overview", exact: true },
     { href: `${base}/tasks`, label: "Tasks" },
     { href: `${base}/milestones`, label: "Milestones" },
+    { href: `${base}/files`, label: "Files" },
     { href: `${base}/team`, label: "Team" },
     ...(showAds ? [{ href: `${base}/ads`, label: "Advertising" }] : []),
     { href: `${base}/activity`, label: "Activity" },
+    ...(showSettings ? [{ href: `${base}/settings`, label: "Settings" }] : []),
   ];
   return (
     <nav className="mb-6 flex gap-1 overflow-x-auto border-b">

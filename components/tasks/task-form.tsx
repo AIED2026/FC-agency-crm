@@ -7,7 +7,9 @@ import { Constants } from "@/lib/validation/constants";
 import { humanize } from "@/lib/utilities/format";
 import { createTask } from "@/modules/tasks/actions";
 
-export function TaskForm({ projectId, assignees }: { projectId: string; assignees: { userId: string; name: string }[] }) {
+type Props = { projectId: string; assignees: { userId: string; name: string }[]; parentTaskId?: string; submitLabel?: string };
+
+export function TaskForm({ projectId, assignees, parentTaskId, submitLabel = "Add task" }: Props) {
   const [state, formAction] = useActionState(createTask, initialActionState);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -17,6 +19,7 @@ export function TaskForm({ projectId, assignees }: { projectId: string; assignee
   return (
     <form ref={formRef} action={formAction} className="grid gap-3">
       <input type="hidden" name="project_id" value={projectId} />
+      {parentTaskId && <input type="hidden" name="parent_task_id" value={parentTaskId} />}
       <Field label="Title" name="title" state={state}>
         <Input id="title" name="title" required />
       </Field>
@@ -51,7 +54,7 @@ export function TaskForm({ projectId, assignees }: { projectId: string; assignee
         </Field>
       </div>
       <div className="flex items-center gap-3">
-        <SubmitButton>Add task</SubmitButton>
+        <SubmitButton>{submitLabel}</SubmitButton>
         <FormMessage state={state} />
       </div>
     </form>

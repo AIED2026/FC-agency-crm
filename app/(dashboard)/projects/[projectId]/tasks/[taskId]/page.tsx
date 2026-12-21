@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
-import { getProjectContext } from "@/modules/projects/queries";
+import { getProjectContext, listProjectAssignees } from "@/modules/projects/queries";
 import { createClient } from "@/lib/supabase/server";
-import { addChecklistItem, deleteComment, toggleChecklistItem } from "@/modules/tasks/actions";
+import { addChecklistItem, deleteComment, deleteTask, deleteWorkLog, toggleChecklistItem } from "@/modules/tasks/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,11 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { TaskStatusForm } from "@/components/tasks/task-status-form";
 import { CommentForm } from "@/components/tasks/comment-form";
 import { WorkLogForm } from "@/components/tasks/work-log-form";
+import { TaskEditForm } from "@/components/tasks/task-edit-form";
+import { TaskForm } from "@/components/tasks/task-form";
+import { ReviewForm } from "@/components/tasks/review-form";
+import { FileUpload } from "@/components/files/file-upload";
+import { ATTACHMENT_SELECT, AttachmentList } from "@/components/files/attachment-list";
 import { formatDate, formatDateTime, formatMinutes, isOverdue, todayIn } from "@/lib/utilities/format";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +37,7 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
     .maybeSingle();
   if (!task) notFound();
 
-  const [{ data: parent }, { data: checklist }, { data: comments }, { data: subtasks }, { data: logs }] = await Promise.all([
+  const [{ data: parent }, { data: checklist }, { data: comments }, { data: subtasks }, { data: logs }, { data: reviews }, { data: files }, assignees] = await Promise.all([
     task.parent_task_id
       ? supabase.from("tasks").select("id, title").eq("id", task.parent_task_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -40,9 +45,14 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
     supabase.from("task_comments").select("id, comment, created_at, deleted_at, user_id, author:profiles!task_comments_user_id_fkey(full_name, email)")
       .eq("task_id", taskId).order("created_at"),
     supabase.from("tasks").select("id, title, status").eq("parent_task_id", taskId).order("position"),
-    supabase.from("work_logs").select("id, description, time_spent_minutes, work_date, user:profiles!work_logs_user_id_fkey(full_name)")
+    supabase.from("work_logs").select("id, user_id, description, time_spent_minutes, work_date, user:profiles!work_logs_user_id_fkey(full_name)")
       .eq("task_id", taskId).order("work_date", { ascending: false }),
+    supabase.from("task_reviews").select("id, status, feedback, reviewed_at, created_at, reviewer:profiles!task_reviews_reviewer_id_fkey(full_name, email)")
+      .eq("task_id", taskId).order("created_at", { ascending: false }),
+    supabase.from("attachments").select(ATTACHMENT_SELECT).eq("entity_type", "task").eq("entity_id", taskId).order("created_at", { ascending: false }),
+    can.contribute ? listProjectAssignees(projectId) : Promise.resolve([]),
   ]);
+  const canReview = task.status === "internal_review" && (task.reviewer_id === session.userId || can.manage);
 
   const loggedMinutes = (logs ?? []).reduce((s, l) => s + l.time_spent_minutes, 0);
   const person = (p: { full_name: string; email: string } | null) => p?.full_name || p?.email || "—";
@@ -61,7 +71,43 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
           )}
           <h2 className="text-xl font-semibold">{task.title}</h2>
           {task.description && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{task.description}</p>}
+          {can.contribute && (
+            <details className="group mt-3 rounded-lg border">
+              <summary className="cursor-pointer list-none px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+                Edit task
+              </summary>
+              <div className="border-t p-4">
+                <TaskEditForm projectId={projectId} task={task} assignees={assignees} />
+                {can.manage && (
+                  <form action={deleteTask.bind(null, task.id, projectId)} className="mt-4 border-t pt-4">
+                    <Button size="sm" variant="ghost" className="px-0 text-muted-foreground hover:text-destructive">
+                      Delete this task{(subtasks ?? []).length > 0 ? " and its subtasks" : ""}
+                    </Button>
+                  </form>
+                )}
+              </div>
+            </details>
+          )}
         </div>
+
+        {(canReview || (reviews ?? []).length > 0) && (
+          <Card>
+            <CardHeader><CardTitle>Review</CardTitle></CardHeader>
+            <CardContent className="grid gap-4">
+              {canReview && <ReviewForm projectId={projectId} taskId={task.id} />}
+              {(reviews ?? []).map((r) => (
+                <div key={r.id} className="text-sm">
+                  <div className="flex items-center gap-2">
+                    <StatusBadge value={r.status} />
+                    <span className="font-medium">{person(r.reviewer)}</span>
+                    <span className="text-xs text-muted-foreground">{formatDateTime(r.reviewed_at ?? r.created_at, tz)}</span>
+                  </div>
+                  {r.feedback && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{r.feedback}</p>}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader><CardTitle>Checklist</CardTitle></CardHeader>
@@ -90,10 +136,10 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
           </CardContent>
         </Card>
 
-        {(subtasks ?? []).length > 0 && (
+        {((subtasks ?? []).length > 0 || (can.contribute && !task.parent_task_id)) && (
           <Card>
             <CardHeader><CardTitle>Subtasks</CardTitle></CardHeader>
-            <CardContent>
+            <CardContent className="grid gap-4">
               <ul className="grid gap-2">
                 {subtasks!.map((s) => (
                   <li key={s.id} className="flex items-center justify-between text-sm">
@@ -102,9 +148,25 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
                   </li>
                 ))}
               </ul>
+              {can.contribute && !task.parent_task_id && (
+                <details>
+                  <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Add a subtask</summary>
+                  <div className="mt-3"><TaskForm projectId={projectId} assignees={assignees} parentTaskId={task.id} submitLabel="Add subtask" /></div>
+                </details>
+              )}
             </CardContent>
           </Card>
         )}
+
+        <Card>
+          <CardHeader><CardTitle>Files</CardTitle></CardHeader>
+          <CardContent className="grid gap-3">
+            <AttachmentList files={files ?? []} projectId={projectId} userId={session.userId} canManage={can.manage} timeZone={tz} />
+            {can.contribute && (
+              <FileUpload organizationId={session.organization.id} projectId={projectId} entityType="task" entityId={task.id} />
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader><CardTitle>Comments</CardTitle></CardHeader>
@@ -167,7 +229,14 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
               <ul className="grid gap-2 text-sm">
                 {logs!.map((l) => (
                   <li key={l.id}>
-                    <span className="font-medium">{l.user?.full_name}</span> · {formatMinutes(l.time_spent_minutes)} · {formatDate(l.work_date)}
+                    <div className="flex items-center justify-between gap-2">
+                      <span><span className="font-medium">{l.user?.full_name}</span> · {formatMinutes(l.time_spent_minutes)} · {formatDate(l.work_date)}</span>
+                      {l.user_id === session.userId && (
+                        <form action={deleteWorkLog.bind(null, l.id, projectId)}>
+                          <button className="text-xs text-muted-foreground hover:text-destructive">Delete</button>
+                        </form>
+                      )}
+                    </div>
                     <p className="text-muted-foreground">{l.description}</p>
                   </li>
                 ))}

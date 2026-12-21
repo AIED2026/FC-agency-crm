@@ -21,6 +21,9 @@
   --input: oklch(0.88 0.006 260);
   --ring: oklch(0.55 0.15 265);
   --sidebar: oklch(0.975 0.003 260);
+  /* Charts: categorical slot 1 (validated reference palette), recessive grid. */
+  --viz-series-1: #257de0;
+  --viz-grid: oklch(0.93 0.004 260);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -41,6 +44,8 @@
     --input: oklch(0.32 0.012 260);
     --ring: oklch(0.7 0.14 265);
     --sidebar: oklch(0.18 0.01 260);
+    --viz-series-1: #338ced;
+    --viz-grid: oklch(0.27 0.01 260);
   }
 }
 

@@ -183,6 +183,63 @@ export type Database = {
           },
         ];
       };
+      ad_sync_runs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          integration_id: string;
+          trigger: string;
+          status: string;
+          accounts_synced: number;
+          rows_upserted: number;
+          error: string | null;
+          triggered_by: string | null;
+          started_at: string;
+          finished_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          integration_id: string;
+          trigger: string;
+          status?: string;
+          accounts_synced?: number;
+          rows_upserted?: number;
+          error?: string | null;
+          triggered_by?: string | null;
+          started_at?: string;
+          finished_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          integration_id?: string;
+          trigger?: string;
+          status?: string;
+          accounts_synced?: number;
+          rows_upserted?: number;
+          error?: string | null;
+          triggered_by?: string | null;
+          started_at?: string;
+          finished_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ad_sync_runs_integration_id_organization_id_fkey";
+            columns: ["integration_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "integrations";
+            referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "ad_sync_runs_triggered_by_fkey";
+            columns: ["triggered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attachments: {
         Row: {
           id: string;
@@ -447,6 +504,191 @@ export type Database = {
             columns: ["organization_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_deliveries: {
+        Row: {
+          id: string;
+          notification_id: string;
+          organization_id: string;
+          user_id: string;
+          channel: Database["public"]["Enums"]["notification_channel"];
+          status: Database["public"]["Enums"]["delivery_status"];
+          attempts: number;
+          next_attempt_at: string;
+          locked_at: string | null;
+          last_error: string | null;
+          provider_message_id: string | null;
+          sent_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          notification_id: string;
+          organization_id: string;
+          user_id: string;
+          channel: Database["public"]["Enums"]["notification_channel"];
+          status?: Database["public"]["Enums"]["delivery_status"];
+          attempts?: number;
+          next_attempt_at?: string;
+          locked_at?: string | null;
+          last_error?: string | null;
+          provider_message_id?: string | null;
+          sent_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          notification_id?: string;
+          organization_id?: string;
+          user_id?: string;
+          channel?: Database["public"]["Enums"]["notification_channel"];
+          status?: Database["public"]["Enums"]["delivery_status"];
+          attempts?: number;
+          next_attempt_at?: string;
+          locked_at?: string | null;
+          last_error?: string | null;
+          provider_message_id?: string | null;
+          sent_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_deliveries_notification_id_fkey";
+            columns: ["notification_id"];
+            isOneToOne: false;
+            referencedRelation: "notifications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_deliveries_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_deliveries_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          user_id: string;
+          type: string;
+          in_app: boolean;
+          email: boolean;
+          whatsapp: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          type: string;
+          in_app?: boolean;
+          email?: boolean;
+          whatsapp?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          type?: string;
+          in_app?: boolean;
+          email?: boolean;
+          whatsapp?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          project_id: string | null;
+          actor_id: string | null;
+          type: string;
+          title: string;
+          body: string | null;
+          link: string | null;
+          entity_type: string | null;
+          entity_id: string | null;
+          dedupe_key: string | null;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          project_id?: string | null;
+          actor_id?: string | null;
+          type: string;
+          title: string;
+          body?: string | null;
+          link?: string | null;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          dedupe_key?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          user_id?: string;
+          project_id?: string | null;
+          actor_id?: string | null;
+          type?: string;
+          title?: string;
+          body?: string | null;
+          link?: string | null;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          dedupe_key?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1135,17 +1377,30 @@ export type Database = {
     Functions: {
       accept_pending_invitations: { Args: Record<PropertyKey, never>; Returns: number };
       bootstrap_organization: { Args: { p_owner_user_id: string; p_name: string; p_slug: string; p_timezone?: string; p_currency?: string }; Returns: string };
-      set_integration_secret: { Args: { p_integration_id: string; p_secret: string }; Returns: undefined };
-      get_integration_secret: { Args: { p_integration_id: string }; Returns: string };
+      can_export_project_ads: { Args: { p_project_id: string }; Returns: boolean };
+      claim_notification_deliveries: { Args: { p_limit?: number }; Returns: { delivery_id: string; channel: Database["public"]["Enums"]["notification_channel"]; attempts: number; notification_type: string; title: string; body: string; link: string; recipient_name: string; recipient_email: string; recipient_phone: string; organization_name: string }[] };
+      complete_notification_delivery: { Args: { p_delivery_id: string; p_status: Database["public"]["Enums"]["delivery_status"]; p_error?: string; p_provider_message_id?: string; p_retry?: boolean }; Returns: undefined };
       delete_integration_secret: { Args: { p_integration_id: string }; Returns: undefined };
+      get_integration_secret: { Args: { p_integration_id: string }; Returns: string };
+      ingest_ad_objects: { Args: { p_ad_account_id: string; p_objects: Json }; Returns: number };
+      ingest_daily_metrics: { Args: { p_ad_account_id: string; p_rows: Json }; Returns: number };
+      record_integration_error: { Args: { p_integration_id: string; p_error: string; p_status?: Database["public"]["Enums"]["connection_status"] }; Returns: undefined };
+      report_ads_campaigns: { Args: { p_project_id: string; p_from: string; p_to: string }; Returns: { ad_account_id: string; campaign_id: string; campaign_name: string; campaign_status: string; spend: number; impressions: number; clicks: number; conversions: number; conversion_value: number }[] };
+      report_ads_daily: { Args: { p_project_id: string; p_from: string; p_to: string }; Returns: { metric_date: string; spend: number; impressions: number; clicks: number; conversions: number; conversion_value: number }[] };
+      report_project_summary: { Args: { p_from: string; p_to: string }; Returns: { project_id: string; project_name: string; client_name: string; status: Database["public"]["Enums"]["project_status"]; priority: Database["public"]["Enums"]["priority_level"]; deadline: string; manager_name: string; tasks_total: number; tasks_open: number; tasks_overdue: number; tasks_blocked: number; tasks_completed_in_period: number; minutes_logged_in_period: number; ad_spend: number; ad_clicks: number; ad_conversions: number; ad_conversion_value: number; ads_visible: boolean }[] };
+      report_team_summary: { Args: { p_organization_id: string; p_from: string; p_to: string }; Returns: { user_id: string; full_name: string; job_title: string; role: Database["public"]["Enums"]["org_role"]; tasks_open: number; tasks_overdue: number; tasks_completed_in_period: number; minutes_logged_in_period: number; projects: number }[] };
+      set_integration_secret: { Args: { p_integration_id: string; p_secret: string }; Returns: undefined };
+      submit_task_review: { Args: { p_task_id: string; p_decision: Database["public"]["Enums"]["review_status"]; p_feedback?: string; p_send_for_approval?: boolean }; Returns: string };
     };
     Enums: {
       ad_provider: "google_ads" | "meta_ads";
       client_status: "active" | "paused" | "completed" | "inactive";
       connection_status: "connected" | "expired" | "disconnected" | "error" | "needs_reauthorization";
+      delivery_status: "pending" | "processing" | "sent" | "failed" | "skipped";
       integration_provider: "google_ads" | "meta_ads" | "whatsapp_cloud" | "email";
       member_status: "invited" | "active" | "suspended" | "removed";
       milestone_status: "pending" | "in_progress" | "completed" | "missed" | "cancelled";
+      notification_channel: "in_app" | "email" | "whatsapp";
       org_role: "owner" | "admin" | "operations_manager" | "member";
       priority_level: "low" | "medium" | "high" | "urgent";
       project_role: "project_manager" | "specialist" | "contributor" | "viewer";

@@ -115,3 +115,74 @@ export const signInSchema = z.object({
   email: z.email("Enter a valid email"),
   password: z.string().min(1, "Enter your password"),
 });
+
+/** Editing an existing task: same rules as creating, minus the project (tasks can't move projects). */
+export const taskUpdateSchema = z
+  .object({
+    task_id: id,
+    title: z.string().min(1, "Title is required").max(300),
+    description: optionalText(20000),
+    priority: z.enum(Constants.priority_level),
+    assigned_to: optionalId,
+    reviewer_id: optionalId,
+    start_date: isoDate.optional(),
+    due_date: isoDate.optional(),
+    estimated_hours: z.coerce.number().min(0).max(10000).optional(),
+  })
+  .refine((t) => !t.start_date || !t.due_date || t.due_date >= t.start_date, {
+    path: ["due_date"],
+    message: "Due date must be on or after the start date",
+  });
+
+export const reviewSchema = z
+  .object({
+    task_id: id,
+    decision: z.enum(["approved", "changes_requested", "rejected"]),
+    feedback: optionalText(5000),
+    send_for_approval: checkbox,
+  })
+  .refine((r) => r.decision === "approved" || !!r.feedback, {
+    path: ["feedback"],
+    message: "Explain what needs to change",
+  });
+
+export const ATTACHMENT_FOLDERS = ["tasks", "creatives", "reports", "documents"] as const;
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+export const attachmentSchema = z.object({
+  project_id: id,
+  entity_type: z.enum(["project", "task", "creative", "report", "document"]),
+  entity_id: id,
+  file_name: z.string().min(1).max(255),
+  storage_path: z.string().min(1).max(1024),
+  mime_type: z.string().max(255).optional(),
+  file_size: z.coerce.number().int().min(0).max(MAX_UPLOAD_BYTES).optional(),
+});
+
+export const profileSchema = z
+  .object({
+    full_name: z.string().min(1, "Name is required").max(200),
+    job_title: optionalText(120),
+    phone_e164: z
+      .string()
+      .regex(/^\+[1-9][0-9]{6,14}$/, "Use international format, e.g. +919876543210")
+      .optional(),
+    whatsapp_opt_in: checkbox,
+  })
+  .refine((p) => !p.whatsapp_opt_in || !!p.phone_e164, {
+    path: ["phone_e164"],
+    message: "Add a phone number to receive WhatsApp messages",
+  });
+
+export const organizationSchema = z.object({
+  name: z.string().min(1, "Name is required").max(200),
+  timezone: z.string().min(1).max(64).refine((tz) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: tz });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Unknown timezone"),
+  currency: z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. INR"),
+});

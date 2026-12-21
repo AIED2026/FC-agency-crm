@@ -15,6 +15,9 @@ const TONES: Record<string, Tone> = {
   low: "neutral", medium: "blue", high: "amber", urgent: "red",
   // integrations
   connected: "green", expired: "amber", disconnected: "neutral", error: "red", needs_reauthorization: "amber",
+  // sync runs and reviews
+  running: "blue", succeeded: "green", partial: "amber", failed: "red",
+  approved: "green", rejected: "red", changes_requested: "amber",
 };
 
 export function StatusBadge({ value }: { value: string }) {
